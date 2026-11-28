@@ -1,0 +1,9 @@
+# Abre pull requests automáticos no GitHub quando alguma dependência
+# tiver atualização de segurança.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

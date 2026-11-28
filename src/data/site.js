@@ -14,6 +14,17 @@ export function waLink(message) {
   return message ? `${base}?text=${encodeURIComponent(message)}` : base
 }
 
+// Catálogo (planilha Google): qual valor da coluna "category" vai para cada seção do site.
+// Maiúsculas e acentos não importam. Se a seção não tiver itens PUBLISHED na planilha
+// (ou a API estiver fora do ar), o site mostra o conteúdo fixo deste arquivo.
+// Itens com categorias que não estão aqui aparecem na seção "Pacotes em destaque".
+export const CATEGORIAS_SECOES = {
+  passeios: ['Passeios', 'Passeio', 'Tour', 'Tours', 'Excursão', 'Excursões', 'Show de Tango'],
+  brasil: ['Brasil', 'Nacional'],
+  cruzeiros: ['Cruzeiros', 'Cruzeiro'],
+  internacional: ['Internacional', 'Internacionais'],
+}
+
 export const NAV_LINKS = [
   { label: 'Buenos Aires', href: '#buenos-aires' },
   { label: 'Passeios', href: '#passeios' },

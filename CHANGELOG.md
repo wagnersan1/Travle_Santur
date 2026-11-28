@@ -51,7 +51,26 @@ Três páginas estáticas criadas em `public/`, com a mesma identidade visual do
 - **Pendente**: domínio próprio `travelsantur.com` ainda retorna erro **SSL handshake failed (525)** — o registro DNS no Cloudflare aponta para o IP do site antigo (apagado); precisa ser atualizado para o IP/registro correto deste novo app.
 - Variável de ambiente `VITE_GOOGLE_PLACES_API_KEY` configurada no painel de deploy da Hostinger.
 
+## Catálogo dinâmico (planilha Google)
+
+- Seções **Passeios, Brasil, Cruzeiros e Internacional** passam a mostrar os itens com status `PUBLISHED` da planilha do catálogo, via API pública do Worker `catalogo-travel-santur` (`/api/publico/destinos`).
+- Qual categoria da planilha vai para cada seção é definido em `CATEGORIAS_SECOES` (`src/data/site.js`). Itens de outras categorias aparecem na nova seção **"Pacotes em destaque"** (`#pacotes`).
+- **Fallback**: se a API falhar ou a seção não tiver itens publicados, o site mostra o conteúdo fixo de antes.
+- Uma única requisição por visita; dados da planilha são validados no navegador (só links `https`, textos com tamanho limitado).
+
+## Segurança
+
+- Cabeçalhos de segurança em `seguranca.config.js` (fonte única): **Content-Security-Policy** (bloqueia scripts de domínios não autorizados), HSTS, proteção contra clickjacking, `nosniff`, `Referrer-Policy` e `Permissions-Policy`.
+- Aplicados no `vite preview` (`npm start`) e num `dist/.htaccess` gerado no build (Hostinger/LiteSpeed), que também bloqueia `.env`, `.git`, backups e listagem de pastas.
+- Build sem *source maps* públicos; servidor de desenvolvimento só em `localhost`.
+- `npm audit fix`: corrigidas 4 vulnerabilidades (vite, postcss, nanoid, source-map-js) — 0 restantes.
+- Dependabot (`.github/dependabot.yml`) abre PRs semanais com atualizações de segurança.
+- ⚠️ Ao ativar Google Analytics / Tag Manager / Meta Pixel, adicionar os domínios na CSP em `seguranca.config.js`.
+
 ## Pendências gerais
+
+- [ ] Restringir a chave do Google Places por domínio (HTTP referrer) e por API no Google Cloud Console
+- [ ] Ativar no Cloudflare: "Always Use HTTPS", SSL "Full (strict)", Bot Fight Mode
 
 - [ ] Corrigir DNS no Cloudflare para o novo app Hostinger (resolver erro 525)
 - [ ] Confirmar faturamento ativo no Google Cloud e obter o Place ID da Travel Santur

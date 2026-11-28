@@ -2,6 +2,7 @@ import Header from './components/Header'
 import Hero from './components/Hero'
 import BuenosAiresCompleta from './components/BuenosAiresCompleta'
 import Passeios from './components/Passeios'
+import Catalogo from './components/Catalogo'
 import Brasil from './components/Brasil'
 import Cruzeiros from './components/Cruzeiros'
 import Internacional from './components/Internacional'
@@ -20,6 +21,7 @@ export default function App() {
       <main>
         <Hero />
         <BuenosAiresCompleta />
+        <Catalogo />
         <Passeios />
         <Brasil />
         <Cruzeiros />
