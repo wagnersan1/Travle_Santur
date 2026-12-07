@@ -1,15 +1,20 @@
 import { Star, ShieldCheck, Sparkles } from 'lucide-react'
 import WhatsAppButton from './WhatsAppButton'
 import PlaceholderImage from './PlaceholderImage'
+import HeroVideo from './HeroVideo'
 
 export default function Hero() {
   return (
     <section id="top" className="relative flex min-h-[100svh] items-center overflow-hidden pt-24">
-      <PlaceholderImage theme="hero" className="absolute inset-0 h-full w-full" watermark />
+      {/* Fundo ilustrado (o PlaceholderImage é "relative", por isso fica dentro de um absolute) */}
+      <div className="absolute inset-0">
+        <PlaceholderImage theme="hero" className="h-full w-full" watermark />
+      </div>
+      <HeroVideo />
       <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/30" />
       <div className="absolute inset-0 bg-gradient-to-r from-ink-950/80 via-ink-950/20 to-transparent" />
 
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-8 px-5 py-16 sm:px-8">
+      <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 py-16 sm:px-8">
         <div className="flex items-center gap-2 animate-fade-up">
           <span className="flex items-center gap-1 rounded-full border border-rose-400/40 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-rose-300 backdrop-blur-sm">
             <Sparkles className="h-3.5 w-3.5" /> Especialistas em Buenos Aires
