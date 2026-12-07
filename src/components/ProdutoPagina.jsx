@@ -2,8 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, MapPin, Minus, Plus, Play, PlayCircle, ShoppingCart, CalendarCheck, CheckCircle2 } from 'lucide-react'
 import ImagemDestino from './ImagemDestino'
 import { useReserva, fecharProduto, adicionarAoCarrinho, abrirCarrinho } from '../hooks/useReserva'
-import { limparTexto, temTransporte, precosPorIdade, calcularTotal, formatarValor, mensagemReserva, idYoutube } from '../lib/produto'
-import { waLink } from '../data/site'
+import {
+  limparTexto,
+  temTransporte,
+  precosPorIdade,
+  calcularTotal,
+  formatarValor,
+  mensagemReserva,
+  idYoutube,
+  somarPorMoeda,
+} from '../lib/produto'
+import { waLink, TAXA_FORA_CENTRO } from '../data/site'
 
 const inputClass =
   'w-full rounded-xl border border-ink-100 bg-white px-4 py-3 text-sm text-ink-950 outline-none transition-colors focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
@@ -120,13 +129,24 @@ function FormularioReserva({ produto }) {
   const transporte = temTransporte(produto)
   const idades = precosPorIdade(produto)
   const moeda = produto.preco?.moeda || 'BRL'
-  const [form, setForm] = useState({ data: '', adultos: 1, criancas: 0, bebes: 0, hotel: '', responsavel: '' })
+  const [form, setForm] = useState({
+    data: '',
+    adultos: 1,
+    criancas: 0,
+    bebes: 0,
+    hotel: '',
+    endereco: '',
+    foraCentro: false,
+    responsavel: '',
+  })
   const [adicionado, setAdicionado] = useState(false)
   const set = (campo) => (v) => {
     setAdicionado(false)
-    setForm((f) => ({ ...f, [campo]: v && v.target ? v.target.value : v }))
+    const valor = v && v.target ? (v.target.type === 'checkbox' ? v.target.checked : v.target.value) : v
+    setForm((f) => ({ ...f, [campo]: valor }))
   }
-  const { total, incompleto } = calcularTotal(produto, form)
+  const { total, incompleto, taxa } = calcularTotal(produto, form)
+  const passageirosTaxa = form.adultos + form.criancas
 
   const item = () => ({
     produtoId: produto.id,
@@ -137,6 +157,9 @@ function FormularioReserva({ produto }) {
     criancas: form.criancas,
     bebes: form.bebes,
     hotel: form.hotel.trim(),
+    endereco: form.endereco.trim(),
+    foraCentro: transporte && form.foraCentro,
+    taxa,
     responsavel: form.responsavel.trim(),
     total,
     incompleto,
@@ -189,19 +212,62 @@ function FormularioReserva({ produto }) {
         />
       </div>
 
-      <label className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <span className="text-sm font-semibold text-ink-800">
-          {transporte ? 'Hotel ou endereço onde vai estar hospedado (para a busca)' : 'Onde vai estar hospedado (opcional)'}
+          {transporte ? 'Hospedagem (para a busca no hotel)' : 'Hospedagem (opcional)'}
         </span>
-        <input
-          required={transporte}
-          maxLength={200}
-          placeholder="Ex.: Hotel Panamericano, Av. 9 de Julio 1025"
-          value={form.hotel}
-          onChange={set('hotel')}
-          className={inputClass}
-        />
-      </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-semibold text-ink-700">Nome do hotel</span>
+          <input
+            required={transporte}
+            maxLength={120}
+            placeholder="Ex.: Hotel Panamericano"
+            value={form.hotel}
+            onChange={set('hotel')}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-semibold text-ink-700">Endereço do hotel</span>
+          <input
+            required={transporte}
+            maxLength={200}
+            autoComplete="street-address"
+            placeholder="Ex.: Av. 9 de Julio 1025, Buenos Aires"
+            value={form.endereco}
+            onChange={set('endereco')}
+            className={inputClass}
+          />
+        </label>
+
+        {transporte && (
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition ${
+              form.foraCentro ? 'border-terracotta-500 bg-white' : 'border-ink-100 bg-white hover:border-ink-600'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={form.foraCentro}
+              onChange={set('foraCentro')}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-terracotta-500"
+            />
+            <span className="text-sm text-ink-900">
+              <span className="font-semibold">Estou hospedado em Palermo ou fora do centro</span>
+              <span className="block text-xs text-ink-700/80">
+                Taxa de transporte de {formatarValor(TAXA_FORA_CENTRO.valor, TAXA_FORA_CENTRO.moeda)} por passageiro
+                {form.foraCentro && passageirosTaxa > 0 && (
+                  <>
+                    {' '}
+                    · {passageirosTaxa} × {formatarValor(TAXA_FORA_CENTRO.valor, TAXA_FORA_CENTRO.moeda)} ={' '}
+                    <strong>{formatarValor(taxa, TAXA_FORA_CENTRO.moeda)}</strong>
+                  </>
+                )}
+              </span>
+            </span>
+          </label>
+        )}
+      </div>
 
       <label className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-ink-800">Nome do responsável pela reserva</span>
@@ -216,13 +282,32 @@ function FormularioReserva({ produto }) {
         />
       </label>
 
-      {total != null && (
-        <div className="flex items-baseline justify-between border-t border-ink-100 pt-4">
-          <span className="text-sm font-semibold text-ink-800">Total estimado</span>
-          <span className="text-right">
-            <span className="text-2xl font-bold text-terracotta-500">{formatarValor(total, moeda)}</span>
-            {incompleto && <span className="block text-xs text-ink-700/70">+ valores a confirmar</span>}
-          </span>
+      {(total != null || taxa > 0) && (
+        <div className="flex flex-col gap-1.5 border-t border-ink-100 pt-4">
+          {taxa > 0 && total != null && (
+            <>
+              <div className="flex justify-between text-sm text-ink-700">
+                <span>Serviço</span>
+                <span>{formatarValor(total, moeda)}</span>
+              </div>
+              <div className="flex justify-between text-sm text-ink-700">
+                <span>Transporte Palermo / fora do centro</span>
+                <span>{formatarValor(taxa, TAXA_FORA_CENTRO.moeda)}</span>
+              </div>
+            </>
+          )}
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-sm font-semibold text-ink-800">Total estimado</span>
+            <span className="text-right">
+              <span className="text-2xl font-bold text-terracotta-500">
+                {somarPorMoeda([
+                  { valor: total, moeda },
+                  { valor: taxa, moeda: TAXA_FORA_CENTRO.moeda },
+                ])}
+              </span>
+              {(incompleto || total == null) && <span className="block text-xs text-ink-700/70">+ valores a confirmar</span>}
+            </span>
+          </div>
         </div>
       )}
 

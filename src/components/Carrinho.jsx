@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ShoppingCart, Trash2, X, Send } from 'lucide-react'
 import ImagemDestino from './ImagemDestino'
 import { useReserva, abrirCarrinho, removerDoCarrinho, esvaziarCarrinho } from '../hooks/useReserva'
-import { formatarValor, mensagemReserva } from '../lib/produto'
-import { waLink } from '../data/site'
+import { formatarValor, mensagemReserva, somarPorMoeda, valoresDoItem } from '../lib/produto'
+import { waLink, TAXA_FORA_CENTRO } from '../data/site'
 
 function dataBR(iso) {
   const [a, m, d] = String(iso || '').split('-')
@@ -35,8 +35,7 @@ export default function Carrinho() {
     return () => window.removeEventListener('keydown', esc)
   }, [carrinhoAberto])
 
-  const totais = carrinho.filter((i) => i.total != null)
-  const soma = totais.reduce((s, i) => s + i.total, 0)
+  const soma = somarPorMoeda(carrinho.flatMap(valoresDoItem))
   const aConfirmar = carrinho.some((i) => i.incompleto || i.total == null)
 
   const finalizar = (e) => {
@@ -96,11 +95,20 @@ export default function Carrinho() {
                         <p className="text-ink-700/80">
                           {dataBR(i.data)} · {pessoas(i)}
                         </p>
-                        {i.hotel && <p className="truncate text-xs text-ink-700/70">Hospedagem: {i.hotel}</p>}
-                        {i.total != null && (
+                        {(i.hotel || i.endereco) && (
+                          <p className="truncate text-xs text-ink-700/70">
+                            Hotel: {[i.hotel, i.endereco].filter(Boolean).join(' — ')}
+                          </p>
+                        )}
+                        {i.foraCentro && (
+                          <p className="text-xs text-ink-700/70">
+                            Palermo / fora do centro: + {formatarValor(i.taxa, TAXA_FORA_CENTRO.moeda)}
+                          </p>
+                        )}
+                        {somarPorMoeda(valoresDoItem(i)) && (
                           <p className="mt-1 font-bold text-terracotta-500">
-                            {formatarValor(i.total, i.moeda)}
-                            {i.incompleto && <span className="font-normal text-ink-700/70"> + a confirmar</span>}
+                            {somarPorMoeda(valoresDoItem(i))}
+                            {(i.incompleto || i.total == null) && <span className="font-normal text-ink-700/70"> + a confirmar</span>}
                           </p>
                         )}
                       </div>
@@ -117,11 +125,11 @@ export default function Carrinho() {
                 </ul>
 
                 <div className="flex flex-col gap-4 border-t border-ink-100 p-5">
-                  {totais.length > 0 && (
-                    <div className="flex items-baseline justify-between">
+                  {soma && (
+                    <div className="flex items-baseline justify-between gap-3">
                       <span className="text-sm font-semibold text-ink-800">Total estimado</span>
                       <span className="text-right">
-                        <span className="text-xl font-bold text-terracotta-500">{formatarValor(soma, totais[0].moeda)}</span>
+                        <span className="text-xl font-bold text-terracotta-500">{soma}</span>
                         {aConfirmar && <span className="block text-xs text-ink-700/70">+ valores a confirmar</span>}
                       </span>
                     </div>

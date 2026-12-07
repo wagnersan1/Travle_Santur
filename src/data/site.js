@@ -14,6 +14,11 @@ export function waLink(message) {
   return message ? `${base}?text=${encodeURIComponent(message)}` : base
 }
 
+// Taxa de transporte para quem está hospedado em Palermo ou fora do centro.
+// Cobrada por passageiro (adultos + crianças; bebês de colo não pagam) e só nos
+// serviços que incluem transporte. Para mudar o valor, altere aqui.
+export const TAXA_FORA_CENTRO = { valor: 15, moeda: 'USD' }
+
 // Catálogo (planilha Google): qual valor da coluna "category" vai para cada seção do site.
 // Maiúsculas e acentos não importam. Se a seção não tiver itens PUBLISHED na planilha
 // (ou a API estiver fora do ar), o site mostra o conteúdo fixo deste arquivo.

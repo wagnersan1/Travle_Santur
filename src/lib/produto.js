@@ -1,4 +1,5 @@
 /* Regras do produto e da reserva, sem React — fáceis de testar. */
+import { TAXA_FORA_CENTRO } from '../data/site'
 
 /** Tira as marcações do WhatsApp (*negrito*, _itálico_) e linhas "_____" da descrição. */
 export function limparTexto(s) {
@@ -42,10 +43,15 @@ export function formatarValor(valor, moeda = 'BRL') {
   }
 }
 
-/** Total estimado. `incompleto` = há pessoas sem preço conhecido (a confirmar). */
-export function calcularTotal(produto, { adultos, criancas, bebes }) {
+/**
+ * Total estimado. `incompleto` = há pessoas sem preço conhecido (a confirmar).
+ * `taxa` = taxa de transporte fora do centro (em TAXA_FORA_CENTRO.moeda), por
+ * passageiro (adultos + crianças), só se o serviço tem transporte.
+ */
+export function calcularTotal(produto, { adultos, criancas, bebes, foraCentro }) {
   const p = precosPorIdade(produto)
   const adulto = produto.preco?.valor ?? null
+  const taxa = foraCentro && temTransporte(produto) ? TAXA_FORA_CENTRO.valor * ((adultos || 0) + (criancas || 0)) : 0
   let total = 0
   let incompleto = false
   for (const [qtd, preco] of [
@@ -57,8 +63,26 @@ export function calcularTotal(produto, { adultos, criancas, bebes }) {
     if (preco == null) incompleto = true
     else total += qtd * preco
   }
-  if (adulto == null) return { total: null, incompleto: true }
-  return { total, incompleto }
+  if (adulto == null) return { total: null, incompleto: true, taxa }
+  return { total, incompleto, taxa }
+}
+
+/** Soma os valores por moeda: [{valor, moeda}] → "R$ 780,00 + US$ 30,00". */
+export function somarPorMoeda(valores) {
+  const porMoeda = new Map()
+  for (const { valor, moeda } of valores) {
+    if (valor == null || !valor) continue
+    porMoeda.set(moeda, (porMoeda.get(moeda) || 0) + valor)
+  }
+  return [...porMoeda].map(([moeda, valor]) => formatarValor(valor, moeda)).join(' + ')
+}
+
+/** Valores de uma reserva (preço do serviço + taxa fora do centro), para somar. */
+export function valoresDoItem(item) {
+  return [
+    { valor: item.total, moeda: item.moeda },
+    { valor: item.taxa || 0, moeda: TAXA_FORA_CENTRO.moeda },
+  ]
 }
 
 function dataBR(iso) {
@@ -72,12 +96,16 @@ function linhasReserva(item) {
     item.criancas ? `${item.criancas} criança${item.criancas === 1 ? '' : 's'}` : '',
     item.bebes ? `${item.bebes} bebê${item.bebes === 1 ? '' : 's'}` : '',
   ].filter(Boolean)
+  const valor = somarPorMoeda(valoresDoItem(item))
   return [
     `*${item.nome}*`,
     `Data: ${dataBR(item.data)}`,
     `Pessoas: ${pessoas.join(', ')}`,
-    item.hotel && `Hospedagem / busca: ${item.hotel}`,
-    item.total != null && `Valor estimado: ${formatarValor(item.total, item.moeda)}${item.incompleto ? ' + valores a confirmar' : ''}`,
+    item.hotel && `Hotel: ${item.hotel}`,
+    item.endereco && `Endereço do hotel: ${item.endereco}`,
+    item.foraCentro &&
+      `Hospedado em Palermo / fora do centro: sim (+ ${formatarValor(item.taxa, TAXA_FORA_CENTRO.moeda)} de transporte)`,
+    valor && `Valor estimado: ${valor}${item.incompleto || item.total == null ? ' + valores a confirmar' : ''}`,
   ].filter(Boolean)
 }
 
@@ -85,7 +113,6 @@ function linhasReserva(item) {
 export function mensagemReserva(itens, responsavel) {
   const varias = itens.length > 1
   const blocos = itens.map((i, n) => (varias ? [`${n + 1}.`, ...linhasReserva(i)] : linhasReserva(i)).join('\n'))
-  const totais = itens.filter((i) => i.total != null)
   const linhas = [
     `Olá! Gostaria de reservar ${varias ? 'os seguintes serviços' : 'o seguinte serviço'}:`,
     '',
@@ -93,9 +120,9 @@ export function mensagemReserva(itens, responsavel) {
     '',
     `Responsável pela reserva: ${responsavel}`,
   ]
-  if (varias && totais.length) {
-    const soma = totais.reduce((s, i) => s + i.total, 0)
-    linhas.push(`Total estimado: ${formatarValor(soma, totais[0].moeda)}${itens.some((i) => i.incompleto || i.total == null) ? ' + valores a confirmar' : ''}`)
+  const soma = somarPorMoeda(itens.flatMap(valoresDoItem))
+  if (varias && soma) {
+    linhas.push(`Total estimado: ${soma}${itens.some((i) => i.incompleto || i.total == null) ? ' + valores a confirmar' : ''}`)
   }
   return linhas.join('\n')
 }
