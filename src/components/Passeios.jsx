@@ -3,20 +3,15 @@ import { useCatalogo, destinoParaCard } from '../hooks/useCatalogo'
 import SectionHeading from './SectionHeading'
 import DestinationCard from './DestinationCard'
 
-function chave(s) {
-  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-}
-
 export default function Passeios() {
   // Itens da planilha: categoria de passeio + os que não pertencem a nenhuma outra seção.
+  // Se houver algum, eles substituem os passeios fixos (mesma regra de Brasil, Cruzeiros e Internacional).
   const { itens: passeios } = useCatalogo('passeios')
   const { itens: outros } = useCatalogo('outros')
-  const daPlanilha = [...passeios, ...outros].map((d) => ({ key: d.id, ...destinoParaCard(d) }))
-
-  // Depois vêm os passeios fixos, sem repetir nomes que já vieram da planilha.
-  const nomes = new Set(daPlanilha.map((c) => chave(c.title)))
-  const fixos = TOURS.filter((t) => !nomes.has(chave(t.title))).map((t) => ({ key: t.title, ...t }))
-  const cards = [...daPlanilha, ...fixos]
+  const daPlanilha = [...passeios, ...outros]
+  const cards = daPlanilha.length
+    ? daPlanilha.map((d) => ({ key: d.id, ...destinoParaCard(d) }))
+    : TOURS.map((t) => ({ key: t.title, ...t }))
 
   return (
     <section id="passeios" className="bg-ink-50 py-20 sm:py-28">
