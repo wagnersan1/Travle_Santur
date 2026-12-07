@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ShoppingCart, Trash2, X, Send } from 'lucide-react'
+import { ShoppingCart, Trash2, X, Send, Lock } from 'lucide-react'
 import ImagemDestino from './ImagemDestino'
-import { useReserva, abrirCarrinho, removerDoCarrinho, esvaziarCarrinho } from '../hooks/useReserva'
+import { usePagamentoAtivo } from '../hooks/usePagamentoAtivo'
+import { useReserva, abrirCarrinho, removerDoCarrinho, esvaziarCarrinho, abrirCheckout } from '../hooks/useReserva'
 import { formatarValor, mensagemReserva, somarPorMoeda, valoresDoItem } from '../lib/produto'
 import { waLink, TAXA_FORA_CENTRO } from '../data/site'
 
@@ -21,7 +22,7 @@ function pessoas(i) {
 }
 
 export default function Carrinho() {
-  const { carrinho, carrinhoAberto, produto } = useReserva()
+  const { carrinho, carrinhoAberto, produto, checkout } = useReserva()
   const [responsavel, setResponsavel] = useState('')
 
   useEffect(() => {
@@ -36,6 +37,9 @@ export default function Carrinho() {
   }, [carrinhoAberto])
 
   const soma = somarPorMoeda(carrinho.flatMap(valoresDoItem))
+  // Só dá para pagar no site se todas as reservas têm preço completo na planilha.
+  const pagamentoAtivo = usePagamentoAtivo()
+  const podePagar = pagamentoAtivo && carrinho.length > 0 && carrinho.every((i) => i.total != null && !i.incompleto && i.produtoId)
   const aConfirmar = carrinho.some((i) => i.incompleto || i.total == null)
 
   const finalizar = (e) => {
@@ -47,7 +51,7 @@ export default function Carrinho() {
 
   return (
     <>
-      {carrinho.length > 0 && !carrinhoAberto && (
+      {carrinho.length > 0 && !carrinhoAberto && !checkout && (
         <button
           type="button"
           onClick={() => abrirCarrinho()}
@@ -145,9 +149,27 @@ export default function Carrinho() {
                       className="w-full rounded-xl border border-ink-100 bg-white px-4 py-3 text-sm text-ink-950 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
                     />
                   </label>
+                  {podePagar && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        abrirCheckout(
+                          carrinho.map((i) => ({ ...i, responsavel: responsavel.trim() || i.responsavel })),
+                          'carrinho'
+                        )
+                      }
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-terracotta-500/25 transition hover:bg-terracotta-600"
+                    >
+                      <Lock className="h-4 w-4" /> Pagar agora
+                    </button>
+                  )}
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-terracotta-500/25 transition hover:bg-terracotta-600"
+                    className={
+                      podePagar
+                        ? 'inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink-800 px-6 py-3 text-sm font-semibold text-ink-800 transition hover:bg-ink-800 hover:text-white'
+                        : 'inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-terracotta-500/25 transition hover:bg-terracotta-600'
+                    }
                   >
                     <Send className="h-4 w-4" /> Enviar reserva pelo WhatsApp
                   </button>

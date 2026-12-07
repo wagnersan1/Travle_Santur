@@ -10,6 +10,13 @@
  * ⚠️ Ao ativar Google Analytics / Tag Manager / Meta Pixel (index.html),
  *    acrescente os domínios deles em script-src, img-src e connect-src.
  */
+// Domínios do Mercado Pago (Brasil) e do PayPal usados pela tela de pagamento.
+const PAGAMENTOS = [
+  'https://sdk.mercadopago.com', 'https://*.mercadopago.com', 'https://*.mercadopago.com.br',
+  'https://*.mercadolibre.com', 'https://*.mercadolivre.com', 'https://http2.mlstatic.com',
+  'https://www.paypal.com', 'https://*.paypal.com', 'https://*.paypalobjects.com',
+]
+
 export function cabecalhosSeguranca({ catalogoApiUrl }) {
   const catalogo = new URL(catalogoApiUrl).origin
 
@@ -21,24 +28,29 @@ export function cabecalhosSeguranca({ catalogoApiUrl }) {
       'https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com',
       // Login com Facebook
       'https://connect.facebook.net',
+      // Pagamentos: Mercado Pago (Checkout Transparente) e PayPal
+      ...PAGAMENTOS,
       'blob:',
     ],
-    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-    'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://http2.mlstatic.com'],
+    'font-src': ["'self'", 'https://fonts.gstatic.com', 'https://http2.mlstatic.com', 'data:'],
     // Fotos do catálogo podem vir de qualquer site https (R2, CDN etc.)
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
     'connect-src': [
       "'self'", catalogo,
       'https://*.googleapis.com', 'https://*.google.com', 'https://*.gstatic.com',
       'https://*.facebook.com', 'https://connect.facebook.net',
+      ...PAGAMENTOS,
     ],
     // Mapa do rodapé (Google Maps embed), janela de login do Facebook e vídeos do YouTube
     // na página do produto (versão sem cookies de rastreamento)
-    'frame-src': ['https://www.google.com', 'https://*.google.com', 'https://*.facebook.com', 'https://www.youtube-nocookie.com'],
+    'frame-src': ['https://www.google.com', 'https://*.google.com', 'https://*.facebook.com', 'https://www.youtube-nocookie.com',
+      // Campos seguros do cartão, 3-D Secure e janelas do Mercado Pago / PayPal
+      ...PAGAMENTOS],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
-    'form-action': ["'self'"],
+    'form-action': ["'self'", 'https://*.mercadopago.com', 'https://*.paypal.com'],
     'frame-ancestors': ["'self'"],
     'upgrade-insecure-requests': [],
   }

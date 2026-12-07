@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, MapPin, Minus, Plus, Play, PlayCircle, ShoppingCart, CalendarCheck, CheckCircle2 } from 'lucide-react'
 import ImagemDestino from './ImagemDestino'
-import { useReserva, fecharProduto, adicionarAoCarrinho, abrirCarrinho } from '../hooks/useReserva'
+import { usePagamentoAtivo } from '../hooks/usePagamentoAtivo'
+import { useReserva, fecharProduto, adicionarAoCarrinho, abrirCarrinho, abrirCheckout } from '../hooks/useReserva'
 import {
   limparTexto,
   temTransporte,
@@ -147,6 +148,8 @@ function FormularioReserva({ produto }) {
   }
   const { total, incompleto, taxa } = calcularTotal(produto, form)
   const passageirosTaxa = form.adultos + form.criancas
+  const pagamentoAtivo = usePagamentoAtivo()
+  const podePagar = pagamentoAtivo && total != null && !incompleto
 
   const item = () => ({
     produtoId: produto.id,
@@ -174,6 +177,8 @@ function FormularioReserva({ produto }) {
       setAdicionado(true)
       return
     }
+    // Serviço com preço na planilha: paga no site. Sem preço: reserva pelo WhatsApp.
+    if (podePagar) return abrirCheckout([item()], 'produto')
     const msg = mensagemReserva([item()], form.responsavel.trim())
     window.open(waLink(msg), '_blank', 'noopener,noreferrer')
   }
@@ -317,7 +322,7 @@ function FormularioReserva({ produto }) {
           value="reservar"
           className="inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-terracotta-500/25 transition hover:-translate-y-0.5 hover:bg-terracotta-600"
         >
-          <CalendarCheck className="h-4 w-4" /> Reservar agora
+          <CalendarCheck className="h-4 w-4" /> {podePagar ? 'Reservar e pagar' : 'Reservar agora'}
         </button>
         <button
           type="submit"

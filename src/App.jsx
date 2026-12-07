@@ -14,6 +14,7 @@ import Footer from './components/Footer'
 import FloatingWhatsApp from './components/FloatingWhatsApp'
 import ProdutoPagina from './components/ProdutoPagina'
 import Carrinho from './components/Carrinho'
+import Checkout from './components/Checkout'
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
       <FloatingWhatsApp />
       <ProdutoPagina />
       <Carrinho />
+      <Checkout />
     </div>
   )
 }

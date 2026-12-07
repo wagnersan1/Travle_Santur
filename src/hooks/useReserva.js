@@ -16,7 +16,7 @@ function lerCarrinho() {
   }
 }
 
-let estado = { produto: null, carrinho: lerCarrinho(), carrinhoAberto: false }
+let estado = { produto: null, carrinho: lerCarrinho(), carrinhoAberto: false, checkout: null }
 const ouvintes = new Set()
 
 function set(parcial) {
@@ -52,9 +52,24 @@ export function fecharProduto() {
   else set({ produto: null })
 }
 
+/* ---------- Pagamento (checkout) ---------- */
+
+/** itens: reservas no formato do formulário/carrinho. origem: 'produto' | 'carrinho'. */
+export function abrirCheckout(itens, origem) {
+  set({ checkout: { itens, origem }, carrinhoAberto: false })
+  history.pushState({ checkout: true, produto: estado.produto && estado.produto.id }, '', '#pagamento')
+}
+
+export function fecharCheckout() {
+  if (history.state && history.state.checkout) history.back()
+  else set({ checkout: null })
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', (e) => {
-    if (!(e.state && e.state.produto) && estado.produto) set({ produto: null })
+    const st = e.state || {}
+    if (!st.checkout && estado.checkout) set({ checkout: null })
+    if (!st.produto && estado.produto) set({ produto: null })
   })
 }
 
