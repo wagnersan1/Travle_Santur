@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, MapPin, Minus, Plus, Play, PlayCircle, ShoppingCart, CalendarCheck, CheckCircle2 } from 'lucide-react'
 import ImagemDestino from './ImagemDestino'
 import { useReserva, fecharProduto, adicionarAoCarrinho, abrirCarrinho } from '../hooks/useReserva'
@@ -53,6 +53,12 @@ function Contador({ label, detalhe, valor, min = 0, onChange }) {
  */
 function Video({ url, titulo }) {
   const [tocando, setTocando] = useState(false)
+  const caixa = useRef(null)
+
+  // Ao dar play o vídeo cresce (ocupa a largura toda) e a tela centraliza nele.
+  useEffect(() => {
+    if (tocando) caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [tocando])
   const id = idYoutube(url)
 
   if (!id) {
@@ -70,7 +76,12 @@ function Video({ url, titulo }) {
   }
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-ink-950">
+    <div
+      ref={caixa}
+      className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-ink-950 transition-shadow duration-300 ${
+        tocando ? 'shadow-2xl shadow-ink-950/30 sm:col-span-2' : ''
+      }`}
+    >
       {tocando ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
