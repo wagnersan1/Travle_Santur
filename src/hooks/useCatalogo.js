@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CATEGORIAS_SECOES } from '../data/site'
+import { limparTexto } from '../lib/produto'
 
 // URL do Worker do catálogo (Cloudflare). Pode ser trocada pela variável de ambiente.
 export const CATALOGO_API_URL = (
@@ -55,9 +56,17 @@ export function urlSegura(v) {
 function sanitizarDestino(d) {
   if (!d || typeof d !== 'object' || !d.id) return null
   const preco = d.preco && typeof d.preco === 'object' ? d.preco : {}
+  const faixas = (Array.isArray(d.faixas_etarias) ? d.faixas_etarias : [])
+    .filter((f) => f && typeof f === 'object')
+    .map((f) => ({ faixa: texto(f.faixa, 60), valor: Number.isFinite(f.preco?.valor) ? f.preco.valor : null }))
+  const listaUrls = (v) => (Array.isArray(v) ? v.map(urlSegura).filter(Boolean).slice(0, 12) : [])
   return {
     id: texto(d.id, 200),
-    nome: texto(d.nome, 200),
+    nome: texto(d.nome, 200).replace(/\s+/g, ' ').trim(),
+    imagens: listaUrls(d.imagens_adicionais),
+    videos: listaUrls(d.videos),
+    faixas,
+    marca: texto(d.marca, 100),
     descricao: texto(d.descricao),
     categoria: texto(d.categoria, 100),
     imagem: urlSegura(d.imagem),
@@ -66,7 +75,7 @@ function sanitizarDestino(d) {
       moeda: /^[A-Z]{3}$/.test(preco.moeda) ? preco.moeda : 'BRL',
     },
     local: [d.endereco?.cidade, d.endereco?.pais].map((x) => texto(x, 100)).filter(Boolean).join(', '),
-    temFaixas: Array.isArray(d.faixas_etarias) && d.faixas_etarias.length > 0,
+    temFaixas: faixas.length > 0,
   }
 }
 
@@ -120,10 +129,11 @@ export function destinoParaCard(d) {
   const preco = formatarPreco(d.preco)
   return {
     title: d.nome,
-    description: d.descricao,
+    description: limparTexto(d.descricao),
     image: d.imagem,
     location: d.local,
     badge: d.categoria,
     price: preco ? `${d.temFaixas ? 'A partir de ' : ''}${preco}` : '',
+    produto: d,
   }
 }

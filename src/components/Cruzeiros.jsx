@@ -2,7 +2,8 @@ import { CRUZEIROS } from '../data/site'
 import { useCatalogo, destinoParaCard } from '../hooks/useCatalogo'
 import SectionHeading from './SectionHeading'
 import ImagemDestino from './ImagemDestino'
-import WhatsAppButton from './WhatsAppButton'
+import { abrirProduto } from '../hooks/useReserva'
+import { produtoDeCard } from '../lib/produto'
 
 export default function Cruzeiros() {
   // Usa os itens da planilha; se não houver (ou a API falhar), mostra os cruzeiros fixos.
@@ -37,15 +38,13 @@ export default function Cruzeiros() {
                 {c.image && <h3 className="font-heading text-lg font-semibold text-white">{c.title}</h3>}
                 <p className="line-clamp-5 text-sm leading-relaxed text-ink-100/80">{c.description}</p>
                 {c.price && <p className="text-base font-bold text-rose-300">{c.price}</p>}
-                <WhatsAppButton
-                  message={`Olá! Gostaria de saber mais sobre o cruzeiro: ${c.title}.`}
-                  variant="rose"
-                  size="md"
-                  icon={false}
-                  className="w-full"
+                <button
+                  type="button"
+                  onClick={() => abrirProduto(c.produto ? { ...c.produto, theme: 'costa' } : produtoDeCard({ ...c, theme: 'costa' }))}
+                  className="inline-flex w-full items-center justify-center rounded-full bg-rose-500 px-6 py-3 font-sans text-sm font-semibold text-ink-950 shadow-lg shadow-rose-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-rose-400"
                 >
                   Solicitar Orçamento
-                </WhatsAppButton>
+                </button>
               </div>
             </div>
           ))}

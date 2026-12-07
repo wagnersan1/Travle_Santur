@@ -12,6 +12,8 @@ import CtaBanner from './components/CtaBanner'
 import BudgetForm from './components/BudgetForm'
 import Footer from './components/Footer'
 import FloatingWhatsApp from './components/FloatingWhatsApp'
+import ProdutoPagina from './components/ProdutoPagina'
+import Carrinho from './components/Carrinho'
 
 export default function App() {
   return (
@@ -32,6 +34,8 @@ export default function App() {
       </main>
       <Footer />
       <FloatingWhatsApp />
+      <ProdutoPagina />
+      <Carrinho />
     </div>
   )
 }
