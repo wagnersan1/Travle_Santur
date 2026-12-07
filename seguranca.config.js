@@ -32,8 +32,9 @@ export function cabecalhosSeguranca({ catalogoApiUrl }) {
       'https://*.googleapis.com', 'https://*.google.com', 'https://*.gstatic.com',
       'https://*.facebook.com', 'https://connect.facebook.net',
     ],
-    // Mapa do rodapé (Google Maps embed) e janela de login do Facebook
-    'frame-src': ['https://www.google.com', 'https://*.google.com', 'https://*.facebook.com'],
+    // Mapa do rodapé (Google Maps embed), janela de login do Facebook e vídeos do YouTube
+    // na página do produto (versão sem cookies de rastreamento)
+    'frame-src': ['https://www.google.com', 'https://*.google.com', 'https://*.facebook.com', 'https://www.youtube-nocookie.com'],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

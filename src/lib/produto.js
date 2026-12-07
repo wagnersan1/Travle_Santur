@@ -122,3 +122,19 @@ export function produtoDeCard({ title, description, image, theme, location, badg
     categoria: badge || '',
   }
 }
+
+/** ID de um vídeo do YouTube (watch?v=, youtu.be/, shorts/, embed/), ou '' se não for YouTube. */
+export function idYoutube(url) {
+  try {
+    const u = new URL(url)
+    const host = u.hostname.replace(/^(www|m)\./, '')
+    let id = ''
+    if (host === 'youtu.be') id = u.pathname.slice(1)
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/) || [])[1] || ''
+    }
+    return /^[\w-]{11}$/.test(id) ? id : ''
+  } catch {
+    return ''
+  }
+}

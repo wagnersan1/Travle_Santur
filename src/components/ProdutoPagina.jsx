@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, MapPin, Minus, Plus, PlayCircle, ShoppingCart, CalendarCheck, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, MapPin, Minus, Plus, Play, PlayCircle, ShoppingCart, CalendarCheck, CheckCircle2 } from 'lucide-react'
 import ImagemDestino from './ImagemDestino'
 import { useReserva, fecharProduto, adicionarAoCarrinho, abrirCarrinho } from '../hooks/useReserva'
-import { limparTexto, temTransporte, precosPorIdade, calcularTotal, formatarValor, mensagemReserva } from '../lib/produto'
+import { limparTexto, temTransporte, precosPorIdade, calcularTotal, formatarValor, mensagemReserva, idYoutube } from '../lib/produto'
 import { waLink } from '../data/site'
 
 const inputClass =
@@ -43,6 +43,64 @@ function Contador({ label, detalhe, valor, min = 0, onChange }) {
           <Plus className="h-4 w-4" />
         </button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Vídeo dentro da página: mostra a miniatura e só carrega o player do YouTube
+ * (versão sem cookies) quando o cliente clica — a página continua leve.
+ */
+function Video({ url, titulo }) {
+  const [tocando, setTocando] = useState(false)
+  const id = idYoutube(url)
+
+  if (!id) {
+    // Vídeo de outro site: não dá para embutir com segurança, abre em nova aba.
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 self-start rounded-full border border-ink-100 px-4 py-2 text-sm font-semibold text-ink-800 hover:bg-ink-50"
+      >
+        <PlayCircle className="h-4 w-4 text-terracotta-500" /> Ver vídeo
+      </a>
+    )
+  }
+
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-ink-950">
+      {tocando ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
+          title={titulo}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="absolute inset-0 h-full w-full border-0"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setTocando(true)}
+          aria-label={`Assistir: ${titulo}`}
+          className="group absolute inset-0 h-full w-full"
+        >
+          <img
+            src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover opacity-90 transition group-hover:opacity-100"
+          />
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-terracotta-500 text-white shadow-xl transition group-hover:scale-110">
+              <Play className="ml-1 h-7 w-7" fill="currentColor" />
+            </span>
+          </span>
+        </button>
+      )}
     </div>
   )
 }
@@ -290,24 +348,21 @@ export default function ProdutoPagina() {
             )}
           </div>
 
-          {descricao && (
-            <div className="whitespace-pre-line text-[15px] leading-relaxed text-ink-700">{descricao}</div>
+          {produto.videos?.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <h2 className="font-heading text-xl font-semibold text-ink-950">
+                {produto.videos.length > 1 ? 'Vídeos' : 'Vídeo'}
+              </h2>
+              <div className={`grid grid-cols-1 gap-4 ${produto.videos.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                {produto.videos.map((v, i) => (
+                  <Video key={v} url={v} titulo={`${produto.nome} — vídeo ${i + 1}`} />
+                ))}
+              </div>
+            </div>
           )}
 
-          {produto.videos?.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {produto.videos.map((v, i) => (
-                <a
-                  key={v}
-                  href={v}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-ink-100 px-4 py-2 text-sm font-semibold text-ink-800 hover:bg-ink-50"
-                >
-                  <PlayCircle className="h-4 w-4 text-terracotta-500" /> Ver vídeo {produto.videos.length > 1 ? i + 1 : ''}
-                </a>
-              ))}
-            </div>
+          {descricao && (
+            <div className="whitespace-pre-line text-[15px] leading-relaxed text-ink-700">{descricao}</div>
           )}
         </div>
 
