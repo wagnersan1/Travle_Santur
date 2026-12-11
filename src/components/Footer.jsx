@@ -59,6 +59,11 @@ export default function Footer() {
                   </a>
                 </li>
               ))}
+              <li>
+                <a href="#minha-reserva" className="text-sm font-semibold text-rose-300 transition-colors hover:text-rose-200">
+                  Minha reserva
+                </a>
+              </li>
             </ul>
           </div>
 

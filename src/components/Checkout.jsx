@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CheckCircle2, Copy, Loader2, Lock, MessageCircle, XCircle, Clock } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Copy, Loader2, Lock, MessageCircle, XCircle, Clock, Search } from 'lucide-react'
 import { useReserva, fecharCheckout, esvaziarCarrinho } from '../hooks/useReserva'
 import { formatarValor, mensagemReserva } from '../lib/produto'
 import {
@@ -10,6 +10,8 @@ import {
   criarPedidoPaypal,
   capturarPedidoPaypal,
   carregarScript,
+  guardarReservaNoAparelho,
+  abrirMinhaReserva,
 } from '../lib/pagamento'
 import { waLink } from '../data/site'
 
@@ -279,13 +281,18 @@ function Resultado({ tipo, reservaId, mensagem, itens, cliente, onTentarDeNovo }
       </h2>
       <p className="max-w-md text-sm text-ink-700">
         {ok
-          ? 'Sua reserva foi registrada. Nossa equipe vai confirmar os detalhes pelo WhatsApp.'
+          ? `Sua reserva foi registrada. Enviamos a confirmação para ${cliente.email}. Nossa equipe vai confirmar os detalhes pelo WhatsApp.`
           : analise
             ? 'O banco está analisando o pagamento. Avisaremos pelo WhatsApp assim que for aprovado.'
             : mensagem || 'O pagamento foi recusado. Você pode tentar outro cartão ou forma de pagamento.'}
       </p>
       {reservaId && (ok || analise) && (
-        <p className="rounded-full bg-ink-50 px-4 py-2 text-sm font-semibold text-ink-900">Código da reserva: {reservaId}</p>
+        <>
+          <p className="rounded-full bg-ink-50 px-4 py-2 text-sm font-semibold text-ink-900">Código da reserva: {reservaId}</p>
+          <p className="max-w-md text-xs text-ink-700/70">
+            Guarde este código. Você pode consultar a reserva quando quiser em “Minha reserva”, no rodapé do site, com o código e o seu e-mail.
+          </p>
+        </>
       )}
       <div className="flex flex-col gap-3 sm:flex-row">
         {(ok || analise) && (
@@ -297,6 +304,15 @@ function Resultado({ tipo, reservaId, mensagem, itens, cliente, onTentarDeNovo }
           >
             <MessageCircle className="h-4 w-4" /> Enviar comprovante no WhatsApp
           </a>
+        )}
+        {reservaId && (ok || analise) && (
+          <button
+            type="button"
+            onClick={() => abrirMinhaReserva(reservaId)}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 px-6 py-3 text-sm font-semibold text-white hover:bg-terracotta-600"
+          >
+            <Search className="h-4 w-4" /> Ver minha reserva
+          </button>
         )}
         {!ok && !analise && (
           <button
@@ -350,6 +366,9 @@ function ConteudoCheckout({ itens, origem }) {
   const concluir = (tipo, reservaId, mensagem) => {
     setResultado({ tipo, reservaId, mensagem })
     setEtapa('resultado')
+    if ((tipo === 'aprovado' || tipo === 'analise') && reservaId) {
+      guardarReservaNoAparelho(reservaId, cliente.email, itens.map((i) => i.nome).join(' + '))
+    }
     if ((tipo === 'aprovado' || tipo === 'analise') && origem === 'carrinho') esvaziarCarrinho()
   }
 

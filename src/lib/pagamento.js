@@ -72,3 +72,37 @@ export function carregarScript(src) {
   }
   return scripts.get(src)
 }
+
+/* ---------- Minhas reservas ---------- */
+
+export const consultarReserva = (codigo, email) =>
+  chamar('/reserva', { codigo: String(codigo).trim(), email: String(email).trim() }).then((d) => d.reserva)
+
+const CHAVE_RESERVAS = 'travelsantur:reservas'
+
+/** Reservas pagas neste aparelho (código + e-mail), para o cliente reencontrar depois. */
+export function reservasDoAparelho() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_RESERVAS) || '[]')
+    return Array.isArray(lista) ? lista.filter((r) => r && r.codigo && r.email) : []
+  } catch {
+    return []
+  }
+}
+
+export function guardarReservaNoAparelho(codigo, email, descricao) {
+  if (!codigo || !email) return
+  const lista = [{ codigo, email, descricao: descricao || '', em: new Date().toISOString() }]
+    .concat(reservasDoAparelho().filter((r) => r.codigo !== codigo))
+    .slice(0, 20)
+  try {
+    localStorage.setItem(CHAVE_RESERVAS, JSON.stringify(lista))
+  } catch {
+    /* armazenamento cheio ou bloqueado: a consulta pelo código continua funcionando */
+  }
+}
+
+/** Abre a página "Minha reserva" (opcionalmente já com um código). */
+export function abrirMinhaReserva(codigo) {
+  window.location.hash = codigo ? `minha-reserva/${codigo}` : 'minha-reserva'
+}
