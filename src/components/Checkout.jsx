@@ -54,6 +54,18 @@ function Resumo({ itens, cotacao }) {
           </li>
         ))}
       </ul>
+      {cotacao && cotacao.iva > 0 && (
+        <div className="flex flex-col gap-1 border-t border-ink-100 pt-4 text-sm text-ink-700">
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <span>{formatarValor(cotacao.subtotal, cotacao.moeda)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>IVA ({cotacao.ivaPercentual}%)</span>
+            <span>{formatarValor(cotacao.iva, cotacao.moeda)}</span>
+          </div>
+        </div>
+      )}
       {cotacao && (
         <div className="flex items-baseline justify-between border-t border-ink-100 pt-4">
           <span className="text-sm font-semibold text-ink-800">Total a pagar</span>

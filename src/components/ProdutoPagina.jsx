@@ -311,6 +311,7 @@ function FormularioReserva({ produto }) {
                 ])}
               </span>
               {(incompleto || total == null) && <span className="block text-xs text-ink-700/70">+ valores a confirmar</span>}
+              <span className="block text-xs text-ink-700/70">+ IVA 21% no pagamento online</span>
             </span>
           </div>
         </div>
